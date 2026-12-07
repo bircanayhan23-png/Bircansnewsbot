@@ -1,0 +1,32 @@
+name: Boersen-News-Gratis
+
+on:
+  schedule:
+    - cron: "7 * * * *"      # jede Stunde (UTC), jeweils bei Minute 7
+  workflow_dispatch:         # manueller Start zum Testen
+
+permissions:
+  contents: write            # damit seen.json gespeichert werden darf
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      WATCHLIST: ${{ secrets.WATCHLIST }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # optional, kostenlos
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}       # optional
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install feedparser requests
+      - run: python news_bot_free.py
+      - name: Gesehene News speichern
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || (git commit -m "update seen" && git push)
